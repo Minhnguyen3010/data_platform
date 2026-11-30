@@ -50,7 +50,7 @@ data-platform/
 │   ├── 06_connections_secrets/
 │   ├── 07_observability/
 │   ├── 08_idempotency/
-│   ├── 09_end_to_end/
+│   ├── 09_airflow_practice/
 │   └── README.md
 ├── .env.example
 └── pytest.ini

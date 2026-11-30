@@ -1,0 +1,10 @@
+* [33m7f9e834[m[33m ([m[1;36mHEAD[m[33m -> [m[1;32mmain[m[33m, [m[1;31morigin/main[m[33m)[m Update
+* [33m11537bb[m Update airflow config
+* [33m76ae544[m Update airflow-apiserver
+* [33mc83627a[m Update CDC and update airflow
+* [33m01a498b[m Update mysql docker compose
+* [33m220569d[m Add function
+* [33m35dc461[m add sql
+* [33m1270a52[m update architecture
+* [33m5b50d5b[m Add CI/CD workflow
+* [33m5449a2d[m Add CI/CD workflow

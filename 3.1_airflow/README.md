@@ -36,7 +36,7 @@ CeleryExecutor với một worker, metadata database riêng và Redis; đây là
 │   ├── src/
 │   ├── tests/
 │   └── README.md
-└── 09_end_to_end/
+└── 09_airflow_practice/
     ├── dags/
     ├── sql/
     ├── src/
@@ -116,12 +116,11 @@ replace; chạy lại cùng interval không tạo thêm dòng. Ví dụ dùng fi
 giữ lab nhỏ, không phù hợp làm output dùng chung cho worker phân tán. Xem
 [hướng dẫn lab 08](08_idempotency/README.md).
 
-### 09 — Pipeline end-to-end tới bảng Gold
+### 09 — Airflow thực hành: pipeline tới bảng Gold
 
 Thực hành ingestion, kiểm tra dữ liệu, SQL transformation, xác nhận bảng Gold,
-retry có chủ đích, downstream DAG theo Asset và backfill 7 ngày. Chạy lại
-backfill để xác nhận không sinh dòng trùng. Xem
-[hướng dẫn lab 09](09_end_to_end/README.md).
+DAG hạ nguồn theo Asset và backfill 7 ngày không sinh bản ghi trùng. Xem
+[hướng dẫn lab 09](09_airflow_practice/README.md).
 
 Các lab không cài provider kết nối cơ sở dữ liệu và không chứa credential. Khi
 thay dữ liệu mẫu bằng hệ thống thật, cấu hình provider, shared storage và
