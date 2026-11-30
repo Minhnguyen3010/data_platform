@@ -2,6 +2,8 @@ import logging
 from datetime import datetime, timezone
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+
 from airflow.sdk import Asset, dag, get_current_context, task
 
 from gold_pipeline import (
