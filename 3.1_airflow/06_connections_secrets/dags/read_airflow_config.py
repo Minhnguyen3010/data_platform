@@ -14,7 +14,7 @@ def read_airflow_config():
     @task
     def read_config() -> dict[str, str | int]:
         connection = BaseHook.get_connection("training_api")
-        batch_size = int(Variable.get("training_batch_size", default_var="100"))
+        batch_size = int(Variable.get("training_batch_size", default="100"))
 
         if not connection.host:
             raise ValueError("Connection 'training_api' must define a host.")
