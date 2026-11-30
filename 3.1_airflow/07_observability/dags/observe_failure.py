@@ -30,7 +30,7 @@ def observe_failure():
     @task(on_failure_callback=log_task_failure)
     def process() -> str:
         should_fail = Variable.get(
-            "training_force_failure", default_var="false"
+            "training_force_failure", default="false"
         ).lower()
         if should_fail == "true":
             raise RuntimeError("Intentional failure enabled by Airflow Variable.")
