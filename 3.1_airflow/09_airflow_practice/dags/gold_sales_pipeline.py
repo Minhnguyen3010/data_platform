@@ -13,6 +13,7 @@ from gold_pipeline import (
     ingest_orders,
     initialize_database,
     open_database,
+    resolve_data_interval,
     transform_gold,
     validate_orders,
 )
@@ -30,37 +31,39 @@ LAB_DIR = Path(__file__).resolve().parents[1]
     tags=["practice", "gold"],
 )
 def gold_sales_pipeline():
+    def interval(context):
+        return resolve_data_interval(
+            context["data_interval_start"],
+            context["data_interval_end"],
+            context.get("logical_date"),
+        )
+
     @task
     def ingest() -> None:
         context = get_current_context()
+        start, end = interval(context)
         with open_database(database_path()) as connection:
             initialize_database(connection, LAB_DIR / "sql" / "01_setup.sql")
-            count = ingest_orders(
-                connection,
-                context["data_interval_start"],
-                context["data_interval_end"],
-            )
+            count = ingest_orders(connection, start, end)
         logger.info("Ingested %s sample orders.", count)
 
     @task
     def validate() -> None:
         context = get_current_context()
+        start, end = interval(context)
         with open_database(database_path()) as connection:
-            count = validate_orders(
-                connection,
-                context["data_interval_start"],
-                context["data_interval_end"],
-            )
+            count = validate_orders(connection, start, end)
         logger.info("Validated %s orders.", count)
 
     @task
     def transform() -> None:
         context = get_current_context()
+        start, end = interval(context)
         with open_database(database_path()) as connection:
             transform_gold(
                 connection,
-                context["data_interval_start"],
-                context["data_interval_end"],
+                start,
+                end,
                 LAB_DIR / "sql" / "02_transform_gold.sql",
             )
         logger.info("Updated the Gold table with SQL.")
@@ -68,12 +71,9 @@ def gold_sales_pipeline():
     @task(outlets=[GOLD_TABLE])
     def confirm_gold() -> None:
         context = get_current_context()
+        start, end = interval(context)
         with open_database(database_path()) as connection:
-            count = check_gold(
-                connection,
-                context["data_interval_start"],
-                context["data_interval_end"],
-            )
+            count = check_gold(connection, start, end)
         logger.info("Confirmed %s Gold days; publishing the table asset.", count)
 
     ingest() >> validate() >> transform() >> confirm_gold()

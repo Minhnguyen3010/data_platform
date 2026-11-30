@@ -30,6 +30,10 @@ Khởi động Airflow theo hướng dẫn ở [README của Airflow](../README.
 theo dõi bốn task chạy tuần tự; khi `confirm_gold` thành công, DAG
 `gold_sales_downstream` sẽ được scheduler kích hoạt theo Asset.
 
+Khi trigger thủ công tạo interval rỗng, pipeline dùng ngày UTC của `logical_date`
+làm một ngày dữ liệu `[00:00, 00:00 ngày kế tiếp)`. Interval của lịch và backfill
+được giữ nguyên.
+
 Để chạy backfill cho 7 ngày từ 01/01 đến 07/01/2025, chạy lệnh sau từ thư mục
 gốc repository. Chạy lệnh lần thứ hai để kiểm tra chạy lại an toàn:
 

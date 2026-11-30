@@ -6,6 +6,23 @@ from pathlib import Path
 from typing import Iterator
 
 
+def resolve_data_interval(
+    start: datetime | None,
+    end: datetime | None,
+    logical_date: datetime | None,
+) -> tuple[datetime, datetime]:
+    if start is None or end is None:
+        raise ValueError("Airflow did not provide data interval boundaries.")
+    if start != end:
+        return start, end
+    if logical_date is None:
+        raise ValueError("A manual run needs a logical date to select its data day.")
+
+    run_day = logical_date.astimezone(timezone.utc).date()
+    day_start = datetime.combine(run_day, datetime.min.time(), timezone.utc)
+    return day_start, day_start + timedelta(days=1)
+
+
 def _utc_dates(start: datetime, end: datetime) -> tuple[date, date]:
     if start.tzinfo is None or end.tzinfo is None:
         raise ValueError("Airflow data intervals must include a timezone.")
