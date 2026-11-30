@@ -4,7 +4,7 @@ from pathlib import Path
 
 from airflow.sdk import Asset, dag, get_current_context, task
 
-from src.gold_pipeline import (
+from gold_pipeline import (
     check_gold,
     database_path,
     ingest_orders,
