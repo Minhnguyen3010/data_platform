@@ -18,6 +18,7 @@ def log_task_failure(context: dict) -> None:
     )
 
 
+# Observer DAG to demonstrate task failure observation and logging
 @dag(
     dag_id="observe_failure",
     start_date=datetime(2025, 1, 1),
