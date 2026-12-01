@@ -14,7 +14,14 @@ x-airflow-common: &airflow-common
     AIRFLOW__CORE__LOAD_EXAMPLES: "false"
     AIRFLOW__SCHEDULER__ENABLE_HEALTH_CHECK: "true"
     AIRFLOW_LAB_OUTPUT_DIR: /opt/airflow/output
-    PYTHONPATH: /opt/airflow/dags/09_airflow_practice/src:/opt/airflow/dags/08_idempotency/src
+    POSTGRES_HOST: db
+    POSTGRES_PORT: "5432"
+    POSTGRES_DB: ${POSTGRES_NAME}
+    POSTGRES_NAME: ${POSTGRES_NAME}
+    POSTGRES_USER: ${POSTGRES_USER}
+    POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    PYTHONPATH: /opt/airflow/dags/09_airflow_practice/src:/opt/airflow/dags/10_airflow_practice/src:/opt/airflow/dags/08_idempotency/src
+    _PIP_ADDITIONAL_REQUIREMENTS: "psycopg[binary]==3.2.9"
   volumes:
     - airflow_logs:/opt/airflow/logs
     - ../../3.1_airflow:/opt/airflow/dags:ro

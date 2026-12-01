@@ -11,6 +11,7 @@ def resolve_data_interval(
     end: datetime | None,
     logical_date: datetime | None,
 ) -> tuple[datetime, datetime]:
+    """Chuẩn hóa interval chạy thành khoảng thời gian dữ liệu hợp lệ."""
     if start is None or end is None:
         raise ValueError("Airflow did not provide data interval boundaries.")
     if start != end:
@@ -24,6 +25,7 @@ def resolve_data_interval(
 
 
 def _utc_dates(start: datetime, end: datetime) -> tuple[date, date]:
+    """Kiểm tra timezone và chuyển interval về ngày UTC."""
     if start.tzinfo is None or end.tzinfo is None:
         raise ValueError("Airflow data intervals must include a timezone.")
 
@@ -35,6 +37,7 @@ def _utc_dates(start: datetime, end: datetime) -> tuple[date, date]:
 
 
 def database_path() -> Path:
+    """Trả về đường dẫn SQLite dùng chung cho pipeline."""
     output_dir = Path(
         os.environ.get(
             "AIRFLOW_LAB_OUTPUT_DIR",
@@ -47,6 +50,7 @@ def database_path() -> Path:
 
 @contextmanager
 def open_database(path: Path) -> Iterator[sqlite3.Connection]:
+    """Mở kết nối SQLite và luôn đóng kết nối sau khi xử lý."""
     connection = sqlite3.connect(path)
     try:
         with connection:
@@ -56,12 +60,14 @@ def open_database(path: Path) -> Iterator[sqlite3.Connection]:
 
 
 def initialize_database(connection: sqlite3.Connection, setup_sql: Path) -> None:
+    """Khởi tạo schema và dữ liệu mẫu từ file SQL."""
     connection.executescript(setup_sql.read_text(encoding="utf-8"))
 
 
 def ingest_orders(
     connection: sqlite3.Connection, start: datetime, end: datetime
 ) -> int:
+    """Nạp hai đơn hàng mẫu cho mỗi ngày, tránh trùng bằng khóa chính."""
     first_day, end_day = _utc_dates(start, end)
     orders = []
     day = first_day
@@ -85,6 +91,7 @@ def ingest_orders(
 def validate_orders(
     connection: sqlite3.Connection, start: datetime, end: datetime
 ) -> int:
+    """Kiểm tra đủ đơn hàng hợp lệ trong interval dữ liệu."""
     first_day, end_day = _utc_dates(start, end)
     count, invalid = connection.execute(
         """
@@ -107,6 +114,7 @@ def transform_gold(
     end: datetime,
     transform_sql: Path,
 ) -> None:
+    """Chạy SQL tổng hợp dữ liệu Gold theo interval UTC."""
     first_day, end_day = _utc_dates(start, end)
     connection.execute(
         transform_sql.read_text(encoding="utf-8"),
@@ -120,6 +128,7 @@ def transform_gold(
 def check_gold(
     connection: sqlite3.Connection, start: datetime, end: datetime
 ) -> int:
+    """Xác nhận bản ghi Gold khớp số ngày và tổng đơn hàng mong đợi."""
     first_day, end_day = _utc_dates(start, end)
     rows = connection.execute(
         """
