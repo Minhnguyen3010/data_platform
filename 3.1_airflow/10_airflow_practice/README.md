@@ -19,11 +19,19 @@ Docker Compose truyen cac gia tri nay vao moi container Airflow.
 Khoi dong stack:
 
 ```powershell
-docker compose --env-file .env --profile airflow -f 1.4_linux_git_docker\docker\docker-compose.yml up -d
+docker compose --env-file .env --profile airflow -f 1.4_linux_git_docker\docker\docker-compose.yml up -d --build --force-recreate
 ```
 
 Bat DAG `gold_sales_pipeline_postgres` tren giao dien Airflow va trigger mot lan.
 DAG downstream la `gold_sales_downstream_postgres`.
+
+Airflow dung custom image de cai `psycopg` cho DAG processor, scheduler va worker.
+Khi cap nhat dependency, build lai image va recreate cac container bang lenh tren.
+Co the kiem tra driver tren DAG processor:
+
+```powershell
+docker compose --env-file .env --profile airflow -f 1.4_linux_git_docker\docker\docker-compose.yml exec airflow-dag-processor python -c "import psycopg; print(psycopg.__version__)"
+```
 
 Kiem tra du lieu trong PostgreSQL:
 

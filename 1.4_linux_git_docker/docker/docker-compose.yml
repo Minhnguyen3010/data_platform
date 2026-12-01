@@ -1,5 +1,10 @@
 x-airflow-common: &airflow-common
-  image: ${AIRFLOW_IMAGE_NAME:-apache/airflow:3.1.7}
+  image: ${AIRFLOW_CUSTOM_IMAGE_NAME:-data-platform-airflow:3.1.7}
+  build:
+    context: ../../3.1_airflow/10_airflow_practice
+    dockerfile: Dockerfile
+    args:
+      AIRFLOW_BASE_IMAGE: ${AIRFLOW_IMAGE_NAME:-apache/airflow:3.1.7}
   environment: &airflow-common-env
     AIRFLOW__CORE__EXECUTOR: CeleryExecutor
     AIRFLOW__CORE__AUTH_MANAGER: airflow.providers.fab.auth_manager.fab_auth_manager.FabAuthManager
@@ -21,7 +26,6 @@ x-airflow-common: &airflow-common
     POSTGRES_USER: ${POSTGRES_USER}
     POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
     PYTHONPATH: /opt/airflow/dags/09_airflow_practice/src:/opt/airflow/dags/10_airflow_practice/src:/opt/airflow/dags/08_idempotency/src
-    _PIP_ADDITIONAL_REQUIREMENTS: "psycopg[binary]==3.2.9"
   volumes:
     - airflow_logs:/opt/airflow/logs
     - ../../3.1_airflow:/opt/airflow/dags:ro
@@ -156,7 +160,6 @@ services:
       _AIRFLOW_WWW_USER_CREATE: "true"
       _AIRFLOW_WWW_USER_USERNAME: ${AIRFLOW_ADMIN_USERNAME:?Set AIRFLOW_ADMIN_USERNAME in .env}
       _AIRFLOW_WWW_USER_PASSWORD: ${AIRFLOW_ADMIN_PASSWORD:?Set AIRFLOW_ADMIN_PASSWORD in .env}
-      _PIP_ADDITIONAL_REQUIREMENTS: ""
     volumes:
       - airflow_logs:/opt/airflow/logs
       - ../../3.1_airflow:/opt/airflow/dags:ro
