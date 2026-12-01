@@ -18,7 +18,7 @@ from gold_pipeline import (
 )
 
 logger = logging.getLogger(__name__)
-GOLD_TABLE = Asset("training://warehouse/gold_daily_sales")
+GOLD_TABLE = Asset("training://warehouse/gold_daily_sales_postgres")
 LAB_DIR = Path(__file__).resolve().parents[1]
 
 
