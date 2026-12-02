@@ -1,0 +1,19 @@
+1. Lúc 00:00 ngày 05/01 xử lý khoảng nào?
+CronDataIntervalTimetable: khoảng dữ liệu là [04/01 00:00, 05/01 00:00) — tức dữ liệu của ngày 04/01. Mốc kết thúc không được tính vào khoảng.
+CronTriggerTimetable mặc định: không tạo khoảng dữ liệu ngày; data_interval_start và data_interval_end cùng là 05/01 00:00. 
+Riêng Lab 10, resolve_data_interval() thấy khoảng rỗng sẽ suy ra ngày từ logical_date, thành [05/01 00:00, 06/01 00:00) — dữ liệu ngày 05/01.
+
+DAG hiện ghi schedule="@daily" chứ không chọn timetable rõ ràng. Kiểu được dùng phụ thuộc cấu hình Airflow; 
+và catchup=True chỉ tạo các run còn thiếu, không đổi cách tính interval. Tài liệu timetable Airflow 3.1.7
+
+2. Task lỗi giữa chừng rồi chạy lại có an toàn không?
+Về ghi dữ liệu, các bước hiện tại có cơ chế chạy lại an toàn:
+
+ingest_orders dùng ON CONFLICT (order_id) DO NOTHING.
+SQL transform dùng ON CONFLICT (sales_date) DO UPDATE, nên chạy lại ngày đó sẽ cập nhật dòng hiện có thay vì thêm dòng trùng.
+
+Các thao tác PostgreSQL nằm trong transaction; lỗi trước khi commit sẽ rollback. Nếu dữ liệu đã commit 
+nhưng Airflow chưa kịp ghi nhận task thành công, chạy lại vẫn được các cơ chế trên bảo vệ.
+
+Các chi tiết nằm ở gold_pipeline.py và 02_transform_gold.sql. Tuy nhiên, DAG hiện chưa cấu hình số lần retry; 
+nếu muốn Airflow tự thử lại thì cần có cấu hình retry cho task.

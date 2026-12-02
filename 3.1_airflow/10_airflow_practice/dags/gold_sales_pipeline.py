@@ -18,6 +18,7 @@ from gold_pipeline import (
 )
 
 logger = logging.getLogger(__name__)
+# Lập lịch theo assets
 GOLD_TABLE = Asset("training://warehouse/gold_daily_sales_postgres")
 LAB_DIR = Path(__file__).resolve().parents[1]
 
@@ -27,7 +28,7 @@ LAB_DIR = Path(__file__).resolve().parents[1]
     dag_id="gold_sales_pipeline_postgres",
     start_date=datetime(2025, 1, 1, tzinfo=timezone.utc),
     schedule="@daily",
-    catchup=False,
+    catchup=True,
     tags=["practice", "gold", "postgres"],
 )
 def gold_sales_pipeline():
@@ -89,7 +90,7 @@ def gold_sales_pipeline():
     dag_id="gold_sales_downstream_postgres",
     start_date=datetime(2025, 1, 1, tzinfo=timezone.utc),
     schedule=[GOLD_TABLE],
-    catchup=False,
+    catchup=True,
     tags=["practice", "asset", "postgres"],
 )
 def gold_sales_downstream():
