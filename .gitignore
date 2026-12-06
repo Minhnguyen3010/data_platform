@@ -7,3 +7,11 @@ __pycache__/
 .vscode/
 .idea/
 *.log
+3.2_dbt/target/
+3.2_dbt/dbt_packages/
+3.2_dbt/06_adapters/profiles/profiles.yml
+3.2_dbt/06_adapters/profiles/.user.yml
+3.2_dbt/target/*.duckdb
+3.2_dbt/07_dbt_airflow_practice/target/
+3.2_dbt/07_dbt_airflow_practice/logs/
+3.2_dbt/07_dbt_airflow_practice/profiles/.user.yml

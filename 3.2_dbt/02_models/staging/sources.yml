@@ -1,0 +1,20 @@
+version: 2
+
+sources:
+  - name: raw
+    description: Raw practice tables loaded from dbt seeds.
+    database: "{{ target.database }}"
+    schema: "{{ target.schema }}_raw"
+    tables:
+      - name: raw_customers
+        columns:
+          - name: customer_id
+            tests:
+              - not_null
+              - unique
+      - name: raw_orders
+        columns:
+          - name: event_id
+            tests:
+              - not_null
+              - unique

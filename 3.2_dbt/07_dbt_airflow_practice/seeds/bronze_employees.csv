@@ -1,0 +1,11 @@
+employee_id,first_name,last_name,email,department,hire_date,updated_at
+E001,Quang,Nguyen,quang.nguyen@example.test,Sales,2020-02-10,2026-01-01 09:00:00
+E002,Thao,Tran,thao.tran@example.test,Sales,2021-06-15,2026-01-01 09:00:00
+E003,Phuc,Le,phuc.le@example.test,Sales,2019-09-01,2026-01-01 09:00:00
+E004,My,Pham,my.pham@example.test,Enterprise Sales,2022-01-20,2026-01-01 09:00:00
+E005,Son,Vo,son.vo@example.test,Sales,2023-03-05,2026-01-01 09:00:00
+E006,Linh,Do,linh.do@example.test,Enterprise Sales,2018-11-12,2026-01-01 09:00:00
+E007,Tuan,Bui,tuan.bui@example.test,Sales,2020-08-25,2026-01-01 09:00:00
+E008,Ha,Hoang,ha.hoang@example.test,Sales,2021-04-19,2026-01-01 09:00:00
+E009,Long,Phan,long.phan@example.test,Enterprise Sales,2019-12-02,2026-01-01 09:00:00
+E010,Vy,Vu,vy.vu@example.test,Sales,2024-02-01,2026-01-01 09:00:00

@@ -1,0 +1,53 @@
+version: 2
+
+models:
+  - name: stg_customers
+    description: Cleaned customer attributes from the raw customer feed.
+    columns:
+      - name: customer_id
+        tests:
+          - not_null
+          - unique
+      - name: email
+        tests:
+          - not_null
+      - name: city
+        tests:
+          - not_null
+      - name: customer_segment
+        tests:
+          - accepted_values:
+              arguments:
+                values: ["Retail", "Small Business", "Enterprise"]
+      - name: signup_date
+        tests:
+          - not_null
+      - name: updated_at
+        tests:
+          - not_null
+  - name: stg_order_lines
+    description: One cleaned row per order line received from the source.
+    columns:
+      - name: event_id
+        tests:
+          - not_null
+          - unique
+      - name: order_id
+        tests:
+          - not_null
+      - name: order_line_id
+        tests:
+          - not_null
+      - name: quantity
+        tests:
+          - not_null
+          # dbt_utils: cung cấp các test tiện ích để kiểm tra dữ liệu có đáp ứng những điều kiện mong đợi hay không.
+          # dbt_expectations: bổ sung các test nâng cao để kiểm tra dữ liệu có đáp ứng những điều kiện mong đợi hay không.
+          - dbt_expectations.expect_column_values_to_be_between: 
+              arguments:
+                min_value: 1
+      - name: unit_price
+        tests:
+          - dbt_expectations.expect_column_values_to_be_between:
+              arguments:
+                min_value: 0

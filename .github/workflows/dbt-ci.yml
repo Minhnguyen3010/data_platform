@@ -1,0 +1,74 @@
+name: dbt CI
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "3.2_dbt/**"
+      - ".github/workflows/dbt-ci.yml"
+  pull_request:
+    branches: [main]
+    paths:
+      - "3.2_dbt/**"
+      - ".github/workflows/dbt-ci.yml"
+  workflow_dispatch:
+
+concurrency:
+  group: dbt-ci-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_DB: data_platform
+          POSTGRES_USER: data_platform
+          POSTGRES_PASSWORD: dbt_ci_password
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U data_platform -d data_platform"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    env:
+      POSTGRES_HOST: localhost
+      POSTGRES_PORT: "5432"
+      POSTGRES_NAME: data_platform
+      POSTGRES_USER: data_platform
+      POSTGRES_PASSWORD: dbt_ci_password
+      DBT_SCHEMA: dbt_ci
+    defaults:
+      run:
+        working-directory: 3.2_dbt
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: 3.2_dbt/requirements.txt
+
+      - name: Install dbt adapter
+        run: python -m pip install -r requirements.txt
+
+      - name: Configure PostgreSQL profile
+        run: |
+          mkdir -p 06_adapters/profiles
+          cp 06_adapters/profiles/profiles.yml.example 06_adapters/profiles/profiles.yml
+          echo "DBT_PROFILES_DIR=$GITHUB_WORKSPACE/3.2_dbt/06_adapters/profiles" >> "$GITHUB_ENV"
+
+      - name: Install dbt packages
+        run: dbt deps
+
+      - name: Load seed sources
+        run: dbt seed --target postgres
+
+      - name: Build, test, and snapshot
+        run: dbt build --exclude resource_type:seed --target postgres

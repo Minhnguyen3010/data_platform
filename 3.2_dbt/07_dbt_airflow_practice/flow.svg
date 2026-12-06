@@ -1,0 +1,80 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1400" height="700" viewBox="0 0 1400 700" role="img" aria-labelledby="title description">
+  <title id="title">Luồng Airflow và dbt cho Employee &amp; Sales</title>
+  <desc id="description">Bronze đi qua staging, snapshot và fact Gold; Airflow điều phối và kích hoạt DAG consumer qua Asset.</desc>
+  <defs>
+    <marker id="arrow" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto" markerUnits="strokeWidth">
+      <path d="M0,0 L0,6 L9,3 z" fill="#52627a"/>
+    </marker>
+    <style>
+      .box { fill: #f7f9fc; stroke: #486581; stroke-width: 2; rx: 12; }
+      .gold { fill: #fff3cd; stroke: #a87900; }
+      .asset { fill: #e8f4ff; stroke: #2672a8; }
+      .label { font: 600 18px "Segoe UI", Arial, sans-serif; fill: #142b43; text-anchor: middle; dominant-baseline: middle; }
+      .arrow { stroke: #52627a; stroke-width: 2.5; fill: none; marker-end: url(#arrow); }
+      .dashed { stroke-dasharray: 7 6; }
+      .heading { font: 700 20px "Segoe UI", Arial, sans-serif; fill: #334e68; }
+    </style>
+  </defs>
+
+  <rect width="1400" height="700" fill="#ffffff"/>
+  <text class="heading" x="48" y="46">Bảng và models</text>
+
+  <rect class="box" x="40" y="85" width="235" height="64"/>
+  <text class="label" x="157" y="117">bronze_customers</text>
+  <rect class="box" x="40" y="174" width="235" height="64"/>
+  <text class="label" x="157" y="206">bronze_employees</text>
+  <rect class="box" x="40" y="263" width="235" height="64"/>
+  <text class="label" x="157" y="295">bronze_sales</text>
+
+  <rect class="box" x="365" y="85" width="220" height="64"/>
+  <text class="label" x="475" y="117">stg_customers</text>
+  <rect class="box" x="365" y="174" width="220" height="64"/>
+  <text class="label" x="475" y="206">stg_employees</text>
+  <rect class="box" x="365" y="263" width="220" height="64"/>
+  <text class="label" x="475" y="295">stg_sales</text>
+
+  <rect class="box" x="700" y="85" width="230" height="64"/>
+  <text class="label" x="815" y="117">dim_customer</text>
+  <rect class="box gold" x="700" y="263" width="230" height="64"/>
+  <text class="label" x="815" y="295">fact_sales</text>
+
+  <rect class="box gold" x="1090" y="263" width="260" height="64"/>
+  <text class="label" x="1220" y="295">daily_sales_report</text>
+
+  <path class="arrow" d="M275 117 H365"/>
+  <path class="arrow" d="M275 206 H365"/>
+  <path class="arrow" d="M275 295 H365"/>
+  <path class="arrow" d="M585 117 H700"/>
+  <path class="arrow dashed" d="M585 206 C640 206 640 295 700 295"/>
+  <path class="arrow dashed" d="M585 117 C625 155 625 327 700 327"/>
+  <path class="arrow" d="M585 295 H700"/>
+  <path class="arrow" d="M930 295 H1090"/>
+
+  <text class="heading" x="48" y="405">Airflow</text>
+
+  <rect class="box" x="40" y="442" width="175" height="64"/>
+  <text class="label" x="127" y="474">ingest_bronze</text>
+  <rect class="box" x="245" y="442" width="185" height="64"/>
+  <text class="label" x="337" y="474">validate_bronze</text>
+  <rect class="box" x="460" y="442" width="170" height="64"/>
+  <text class="label" x="545" y="474">exercise_retry</text>
+  <rect class="box" x="660" y="442" width="145" height="64"/>
+  <text class="label" x="732" y="474">dbt build</text>
+  <rect class="box" x="835" y="442" width="170" height="64"/>
+  <text class="label" x="920" y="474">confirm_gold</text>
+  <rect class="box asset" x="1035" y="442" width="120" height="64"/>
+  <text class="label" x="1095" y="474">Asset</text>
+  <rect class="box asset" x="1185" y="442" width="165" height="64"/>
+  <text class="label" x="1267" y="474">consumer DAG</text>
+
+  <path class="arrow" d="M215 474 H245"/>
+  <path class="arrow" d="M430 474 H460"/>
+  <path class="arrow" d="M630 474 H660"/>
+  <path class="arrow" d="M805 474 H835"/>
+  <path class="arrow" d="M1005 474 H1035"/>
+  <path class="arrow" d="M1155 474 H1185"/>
+
+  <path class="arrow dashed" d="M127 442 V365 H157 V327"/>
+  <path class="arrow dashed" d="M732 442 V370 H815 V327"/>
+  <path class="arrow dashed" d="M1267 442 V370 H1220 V327"/>
+</svg>

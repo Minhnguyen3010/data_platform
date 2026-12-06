@@ -1,0 +1,26 @@
+version: 2
+
+sources:
+  - name: bronze
+    description: Source seed tables representing the Bronze layer.
+    database: "{{ target.database }}"
+    schema: "{{ target.schema }}_bronze"
+    tables:
+      - name: bronze_customers
+        columns:
+          - name: customer_id
+            data_tests:
+              - not_null
+              - unique
+      - name: bronze_employees
+        columns:
+          - name: employee_id
+            data_tests:
+              - not_null
+              - unique
+      - name: bronze_sales
+        columns:
+          - name: sale_id
+            data_tests:
+              - not_null
+              - unique

@@ -1,0 +1,2 @@
+dbt-postgres>=1.10,<2.0
+python-dotenv[cli]>=1.0,<2.0

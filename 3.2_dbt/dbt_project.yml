@@ -1,0 +1,26 @@
+name: data_platform_dbt
+version: "1.0.0"
+config-version: 2
+require-dbt-version: [">=1.10.0", "<2.0.0"]
+
+profile: data_platform_dbt
+
+model-paths: ["02_models", "03_incremental"]
+seed-paths: ["01_project/seeds"]
+snapshot-paths: ["04_snapshots"]
+test-paths: ["05_tests"]
+macro-paths: ["macros"]
+clean-targets: ["target", "dbt_packages"]
+
+models:
+  data_platform_dbt:
+    staging:
+      +materialized: view
+    intermediate:
+      +materialized: view
+    marts:
+      +materialized: table
+
+seeds:
+  data_platform_dbt:
+    +schema: raw

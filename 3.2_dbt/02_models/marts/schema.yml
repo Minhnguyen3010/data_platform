@@ -1,0 +1,45 @@
+version: 2
+
+models:
+  - name: int_order_sales
+    description: Order lines enriched with the customer region valid on the sale date.
+    columns:
+      - name: event_id
+        tests:
+          - not_null
+          - unique
+      - name: customer_id
+        tests:
+          - not_null
+  - name: fct_daily_sales
+    description: Daily sales aggregate by customer region and product category.
+    columns:
+      - name: sales_date
+        tests:
+          - not_null
+      - name: gross_sales
+        tests:
+          - not_null
+          - dbt_expectations.expect_column_values_to_be_between:
+              arguments:
+                min_value: 0
+    tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns:
+              - sales_date
+              - customer_region
+              - product_category
+
+unit_tests:
+  - name: daily_sales_aggregates_order_lines
+    description: Aggregates multiple order lines at the declared mart grain.
+    model: fct_daily_sales
+    given:
+      - input: ref('int_order_sales')
+        rows:
+          - {order_id: O1001, order_date: "2024-03-15", customer_region: North, product_category: Appliances, quantity: 2, sales_amount: 90.00}
+          - {order_id: O1002, order_date: "2024-03-15", customer_region: North, product_category: Appliances, quantity: 1, sales_amount: 10.00}
+    expect:
+      rows:
+        - {sales_date: "2024-03-15", customer_region: North, product_category: Appliances, order_count: 2, quantity_sold: 3, gross_sales: 100.00}

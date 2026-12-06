@@ -1,0 +1,11 @@
+customer_id,first_name,last_name,email,city,region,customer_segment,signup_date,updated_at
+C001,An,Nguyen,customer001@example.test,Harbor City,North,Retail,2022-03-15,2024-01-01 09:00:00
+C002,Binh,Tran,customer002@example.test,Hill Town,South,Small Business,2021-11-02,2024-01-01 09:00:00
+C003,Chi,Le,customer003@example.test,Lake City,Central,Retail,2023-02-20,2024-01-01 09:00:00
+C004,Dung,Pham,customer004@example.test,River Town,East,Enterprise,2020-07-08,2024-01-01 09:00:00
+C005,Giang,Vo,customer005@example.test,Maple City,West,Small Business,2022-12-01,2024-01-01 09:00:00
+C006,Hanh,Do,customer006@example.test,Green Valley,North,Retail,2023-06-11,2024-01-01 09:00:00
+C007,Khanh,Bui,customer007@example.test,Coastal City,South,Enterprise,2019-09-25,2024-01-01 09:00:00
+C008,Lan,Hoang,customer008@example.test,Pine Town,Central,Small Business,2021-04-17,2024-01-01 09:00:00
+C009,Minh,Phan,customer009@example.test,Oak City,East,Retail,2022-08-30,2024-01-01 09:00:00
+C010,Trang,Vu,customer010@example.test,Sunnyvale,West,Enterprise,2020-01-12,2024-01-01 09:00:00

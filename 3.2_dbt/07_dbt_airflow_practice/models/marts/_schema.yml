@@ -1,0 +1,105 @@
+version: 2
+
+models:
+  - name: stg_customers
+    description: Clean customer attributes staged from the Bronze source.
+    columns:
+      - name: customer_id
+        data_tests:
+          - not_null
+          - unique
+      - name: email
+        data_tests:
+          - not_null
+  - name: stg_employees
+    description: Clean employee attributes staged from the Bronze source.
+    columns:
+      - name: employee_id
+        data_tests:
+          - not_null
+          - unique
+      - name: hire_date
+        data_tests:
+          - not_null
+  - name: stg_sales
+    description: Clean sale transactions staged from the Bronze source.
+    columns:
+      - name: sale_id
+        data_tests:
+          - not_null
+          - unique
+      - name: quantity
+        data_tests:
+          - not_null
+  - name: fact_sales
+    description: Incremental sales fact with gross and net revenue per sale.
+    columns:
+      - name: sale_id
+        data_tests:
+          - not_null
+          - unique
+      - name: customer_id
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('stg_customers')
+                field: customer_id
+      - name: employee_id
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('stg_employees')
+                field: employee_id
+      - name: net_revenue
+        data_tests:
+          - not_null
+
+unit_tests:
+  - name: calculates_gross_and_net_revenue
+    description: Checks revenue calculations for quantity, price, and discount.
+    model: fact_sales
+    overrides:
+      macros:
+        is_incremental: false
+    given:
+      - input: ref('stg_sales')
+        rows:
+          - {
+              sale_id: 5001,
+              order_id: SO5001,
+              sale_date: "2026-01-05",
+              customer_id: C001,
+              employee_id: E001,
+              product_id: P001,
+              product_name: Notebook,
+              quantity: 2,
+              unit_price: 125.00,
+              discount_amount: 10.00,
+              updated_at: "2026-01-05 10:00:00"
+            }
+    expect:
+      rows:
+        - {
+            sale_id: 5001,
+            order_id: SO5001,
+            sale_date: "2026-01-05",
+            customer_id: C001,
+            employee_id: E001,
+            product_id: P001,
+            product_name: Notebook,
+            quantity: 2,
+            unit_price: 125.00,
+            discount_amount: 10.00,
+            gross_revenue: 250.00,
+            net_revenue: 240.00,
+            updated_at: "2026-01-05 10:00:00"
+          }
+
+snapshots:
+  - name: dim_customer
+    description: SCD Type 2 customer history, including dbt validity metadata.
+    columns:
+      - name: dbt_scd_id
+        data_tests:
+          - not_null
+          - unique

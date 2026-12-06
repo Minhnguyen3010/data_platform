@@ -125,3 +125,13 @@ DAG hạ nguồn theo Asset và backfill 7 ngày không sinh bản ghi trùng. X
 Các lab không cài provider kết nối cơ sở dữ liệu và không chứa credential. Khi
 thay dữ liệu mẫu bằng hệ thống thật, cấu hình provider, shared storage và
 connections phù hợp với môi trường triển khai.
+
+## SQL transformation với dbt
+
+Phần [3.2_dbt](../3.2_dbt/README.md) thực hành models theo staging →
+intermediate → marts, source/ref lineage, incremental models, snapshot SCD2,
+data/unit tests, documentation, packages và adapter profiles cho Trino/Spark.
+
+Bài tập tích hợp Airflow điều phối dbt, phát Asset sau khi Gold được xác nhận,
+và kiểm tra backfill/idempotency nằm tại
+[07_dbt_airflow_practice](../3.2_dbt/07_dbt_airflow_practice/README.md).

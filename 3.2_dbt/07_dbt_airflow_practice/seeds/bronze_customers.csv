@@ -1,0 +1,11 @@
+customer_id,first_name,last_name,email,city,customer_segment,updated_at
+C001,An,Nguyen,an.nguyen@example.test,Ha Noi,Retail,2026-01-01 09:00:00
+C002,Binh,Tran,binh.tran@example.test,Da Nang,Small Business,2026-01-01 09:00:00
+C003,Chi,Le,chi.le@example.test,Ho Chi Minh City,Retail,2026-01-01 09:00:00
+C004,Dung,Pham,dung.pham@example.test,Hue,Enterprise,2026-01-01 09:00:00
+C005,Giang,Vo,giang.vo@example.test,Can Tho,Small Business,2026-01-01 09:00:00
+C006,Hanh,Do,hanh.do@example.test,Ha Noi,Retail,2026-01-01 09:00:00
+C007,Khanh,Bui,khanh.bui@example.test,Da Nang,Enterprise,2026-01-01 09:00:00
+C008,Lan,Hoang,lan.hoang@example.test,Ho Chi Minh City,Small Business,2026-01-01 09:00:00
+C009,Minh,Phan,minh.phan@example.test,Hue,Retail,2026-01-01 09:00:00
+C010,Trang,Vu,trang.vu@example.test,Can Tho,Enterprise,2026-01-01 09:00:00

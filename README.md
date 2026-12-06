@@ -52,6 +52,14 @@ data-platform/
 │   ├── 08_idempotency/
 │   ├── 09_airflow_practice/
 │   └── README.md
+├── 3.2_dbt/
+│   ├── 01_project/
+│   ├── 02_models/
+│   ├── 03_incremental/
+│   ├── 04_snapshots/
+│   ├── 05_tests/
+│   ├── 06_adapters/
+│   └── README.md
 ├── .env.example
 └── pytest.ini
 ```
@@ -164,3 +172,7 @@ ETL, ELT, incremental load, CDC, độ tin cậy pipeline và lab Airbyte đồn
 MySQL sang PostgreSQL. Phần [3.1_airflow](3.1_airflow/README.md) là lộ trình
 thực hành orchestration với Apache Airflow 3.1, từ TaskFlow DAG đến vận hành
 pipeline theo data interval và asset.
+
+Phần [3.2_dbt](3.2_dbt/README.md) thực hành SQL transformation có version
+control bằng dbt, từ models và lineage đến incremental, snapshot SCD2, tests,
+documentation, adapter profiles và CI.
