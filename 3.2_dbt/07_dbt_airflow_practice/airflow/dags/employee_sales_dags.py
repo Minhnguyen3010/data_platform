@@ -21,6 +21,7 @@ from employee_sales_pipeline import (  # noqa: E402
 )
 
 logger = logging.getLogger(__name__)
+DBT_EXECUTABLE = Path("/home/airflow/dbt-venv/bin/dbt")
 GOLD_FACT_SALES = Asset("training://p07/gold/fact_sales")
 
 
@@ -95,7 +96,7 @@ def employee_sales_pipeline():
         )
         subprocess.run(
             [
-                "dbt",
+                str(DBT_EXECUTABLE),
                 "--log-path",
                 "/tmp/p07-dbt-logs",
                 "build",

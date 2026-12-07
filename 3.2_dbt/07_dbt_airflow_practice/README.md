@@ -53,6 +53,11 @@ project này được mount riêng tại `/opt/airflow/dags/dbt`:
 docker compose --env-file .env --profile airflow -f 1.4_linux_git_docker\docker\docker-compose.yml up -d --build airflow-apiserver airflow-scheduler airflow-dag-processor airflow-worker airflow-triggerer
 ```
 
+Image Airflow cài `psycopg` theo constraints của Airflow. Để tránh xung đột
+dependency (`protobuf`) giữa constraints này và `dbt-postgres 1.11.0`, dbt được
+cài trong virtualenv riêng `/home/airflow/dbt-venv` và DAG gọi đúng executable
+trong môi trường đó.
+
 Mở Airflow UI, bật `p07_employee_sales_pipeline`, sau đó trigger để xem task
 chạy tuần tự:
 
