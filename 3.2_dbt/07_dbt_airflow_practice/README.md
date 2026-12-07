@@ -46,8 +46,8 @@ ràng bên trong các schema này.
 ## Chạy Airflow
 
 Từ thư mục gốc repository, bảo đảm `.env` đã có PostgreSQL và Airflow settings
-được cấu hình. Compose sẽ build lại image Airflow có dbt/PostgreSQL driver,
-mount project này vào Airflow và khởi động PostgreSQL service `db` cùng stack:
+được cấu hình. Compose dùng chung Airflow stack và database PostgreSQL `db`;
+project này được mount riêng tại `/opt/airflow/dags/dbt`:
 
 ```powershell
 docker compose --env-file .env --profile airflow -f 1.4_linux_git_docker\docker\docker-compose.yml up -d --build airflow-apiserver airflow-scheduler airflow-dag-processor airflow-worker airflow-triggerer

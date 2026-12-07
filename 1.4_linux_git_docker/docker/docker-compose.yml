@@ -27,11 +27,11 @@ x-airflow-common: &airflow-common
     POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
     DBT_POSTGRES_HOST: db
     DBT_POSTGRES_PORT: "5432"
-    PYTHONPATH: /opt/airflow/dags/09_airflow_practice/src:/opt/airflow/dags/10_airflow_practice/src:/opt/airflow/dags/08_idempotency/src
+    PYTHONPATH: /opt/airflow/dags/airflow/09_airflow_practice/src:/opt/airflow/dags/airflow/10_airflow_practice/src:/opt/airflow/dags/airflow/08_idempotency/src
   volumes:
     - airflow_logs:/opt/airflow/logs
-    - ../../3.1_airflow:/opt/airflow/dags:ro
-    - ../../3.2_dbt/07_dbt_airflow_practice:/opt/airflow/dags/07_dbt_airflow_practice:ro
+    - ../../3.1_airflow:/opt/airflow/dags/airflow:ro
+    - ../../3.2_dbt/07_dbt_airflow_practice:/opt/airflow/dags/dbt:ro
     - airflow_plugins:/opt/airflow/plugins
   user: "${AIRFLOW_UID:-50000}:0"
   depends_on: &airflow-common-depends-on
@@ -167,8 +167,8 @@ services:
       _AIRFLOW_WWW_USER_PASSWORD: ${AIRFLOW_ADMIN_PASSWORD:?Set AIRFLOW_ADMIN_PASSWORD in .env}
     volumes:
       - airflow_logs:/opt/airflow/logs
-      - ../../3.1_airflow:/opt/airflow/dags:ro
-      - ../../3.2_dbt/07_dbt_airflow_practice:/opt/airflow/dags/07_dbt_airflow_practice:ro
+      - ../../3.1_airflow:/opt/airflow/dags/airflow:ro
+      - ../../3.2_dbt/07_dbt_airflow_practice:/opt/airflow/dags/dbt:ro
       - airflow_plugins:/opt/airflow/plugins
       - airflow_output:/opt/airflow/output
 
@@ -231,8 +231,8 @@ services:
       DUMB_INIT_SETSID: "0"
     volumes:
       - airflow_logs:/opt/airflow/logs
-      - ../../3.1_airflow:/opt/airflow/dags:ro
-      - ../../3.2_dbt/07_dbt_airflow_practice:/opt/airflow/dags/07_dbt_airflow_practice:ro
+      - ../../3.1_airflow:/opt/airflow/dags/airflow:ro
+      - ../../3.2_dbt/07_dbt_airflow_practice:/opt/airflow/dags/dbt:ro
       - airflow_plugins:/opt/airflow/plugins
       - airflow_output:/opt/airflow/output
     healthcheck:

@@ -175,4 +175,7 @@ pipeline theo data interval và asset.
 
 Phần [3.2_dbt](3.2_dbt/README.md) thực hành SQL transformation có version
 control bằng dbt, từ models và lineage đến incremental, snapshot SCD2, tests,
-documentation, adapter profiles và CI.
+documentation, adapter profiles và CI. Lab Airflow + dbt tại
+[07_dbt_airflow_practice](3.2_dbt/07_dbt_airflow_practice/README.md) dùng chung
+Airflow Compose và `.env`; project DAG được mount vào nhánh riêng trong DAG
+folder.
