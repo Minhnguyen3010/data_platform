@@ -2,7 +2,7 @@ version: 2
 
 sources:
   - name: bronze
-    description: Source seed tables representing the Bronze layer.
+    description: Bronze tables populated by the daily Airflow generator.
     database: "{{ target.database }}"
     schema: "{{ target.schema }}_bronze"
     tables:

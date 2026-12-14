@@ -1,9 +1,10 @@
 # 07 — Bài tập tổng hợp Airflow + dbt: Employee & Sales
 
-Project kết hợp Airflow 3.1 và dbt trên PostgreSQL. Airflow nạp Bronze theo
-data interval, kiểm tra dữ liệu, chạy dbt, xác nhận Gold rồi phát Asset.
-DAG hạ nguồn nghe Asset và upsert báo cáo ngày. Dữ liệu mẫu có ít nhất 10 dòng
-và 7 cột cho mỗi bảng Bronze.
+Project kết hợp Airflow 3.1 và dbt trên PostgreSQL. Hai DAG độc lập mô phỏng
+nguồn và pipeline xử lý: DAG nguồn lúc 12:00 giờ Việt Nam tạo 10 giao dịch
+ngẫu nhiên rồi upsert vào Bronze; DAG xử lý lúc 23:55 kiểm tra Bronze, chạy
+dbt, xác nhận Gold rồi phát Asset. DAG hạ nguồn nghe Asset và upsert báo cáo
+ngày. Các bảng customer và employee demo có 10 dòng ổn định; không cần CSV.
 
 ![Luồng Airflow và dbt](flow.svg)
 
@@ -23,18 +24,20 @@ từng layer. Vì vậy các bảng bài tập không trùng các bảng `raw`, 
 
 ## Thành phần
 
-- `airflow/dags/employee_sales_dags.py`: DAG upstream theo ngày và DAG
-  downstream được kích hoạt bằng Asset.
-- `airflow/src/employee_sales_pipeline.py`: nạp/kiểm tra Bronze, xác nhận
-  Gold và upsert báo cáo.
+- `airflow/dags/employee_sales_dags.py`: DAG tạo dữ liệu chạy lúc 12:00, DAG xử
+  lý chạy lúc 23:55 theo giờ Việt Nam, và DAG consumer được kích hoạt bằng Asset.
+- `airflow/src/employee_sales_pipeline.py`: sinh giao dịch demo, upsert/kiểm
+  tra Bronze, xác nhận Gold và upsert báo cáo.
 - `sql/01_create_bronze.sql`: tạo các bảng Bronze và khóa chống trùng.
 - `dbt_project.yml`, `models/`, `snapshots/`, `macros/`: staging, snapshot,
   fact incremental, data tests và unit test tính doanh thu.
-- `tests/`: kiểm tra xử lý data interval và dữ liệu dùng cho backfill 7 ngày.
+- `tests/`: kiểm tra ngày nghiệp vụ theo giờ Việt Nam và dữ liệu sinh lặp an toàn.
 
-`fact_sales` dùng `sale_id` làm khóa upsert. Incremental model đọc lại cửa sổ
-7 ngày gần watermark để có thể cập nhật an toàn khi chạy lại backfill. Bảng
-báo cáo hạ nguồn dùng `sales_date` làm khóa và upsert thay vì append.
+Mỗi ngày có 10 giao dịch với ID được tạo từ ngày nghiệp vụ và số thứ tự.
+Random generator được seed theo ngày nên retry hoặc chạy lại cùng ngày tạo
+đúng cùng dữ liệu; Bronze và `fact_sales` dùng khóa upsert để không thêm trùng.
+Incremental model đọc lại cửa sổ 7 ngày gần watermark. Bảng báo cáo hạ nguồn
+dùng `sales_date` làm khóa và upsert thay vì append.
 
 ## Phân biệt schema với project khác
 
@@ -58,70 +61,60 @@ dependency (`protobuf`) giữa constraints này và `dbt-postgres 1.11.0`, dbt �
 cài trong virtualenv riêng `/home/airflow/dbt-venv` và DAG gọi đúng executable
 trong môi trường đó.
 
-Mở Airflow UI, bật `p07_employee_sales_pipeline`, sau đó trigger để xem task
-chạy tuần tự:
+Mở Airflow UI và bật cả `p07_daily_bronze_generator` lẫn
+`p07_employee_sales_pipeline`. Cả hai dùng timezone `Asia/Ho_Chi_Minh`.
+DAG nguồn chạy lúc 12:00 và chỉ tạo/nạp dữ liệu Bronze:
 
 ```text
-ingest_bronze → validate_bronze → exercise_retry → run_dbt → confirm_gold
+generate_and_ingest_bronze
 ```
 
-`confirm_gold` chỉ phát Asset sau khi xác nhận giao dịch trong interval đã có
-đủ và không trùng. DAG `p07_sales_gold_consumer` được scheduler kích hoạt từ
-Asset đó.
+DAG xử lý chạy lúc 23:55, lấy dữ liệu Bronze của cùng ngày rồi chạy tuần tự:
 
-Để cố ý làm `exercise_retry` lỗi một lần, trigger upstream trong UI với logical
-date `2026-01-05` và cấu hình JSON
-`{"simulate_failure_once": true}`. Lần đầu task báo lỗi, Airflow retry và lần
-sau thành công; xem attempt và log của task trong UI. Dùng logical date có dữ
-liệu để ingestion không bị rỗng.
-
-## Backfill 7 ngày và kiểm tra không trùng
-
-Seed có 2 giao dịch mỗi ngày từ 5 đến 11/01/2026. Chạy backfill ngày đó:
-
-```powershell
-docker compose --env-file .env --profile airflow -f 1.4_linux_git_docker\docker\docker-compose.yml exec airflow-scheduler airflow backfill create --dag-id p07_employee_sales_pipeline --from-date 2026-01-05 --to-date 2026-01-11 --reprocess-behavior completed
+```text
+validate_bronze → exercise_retry → run_dbt → confirm_gold
 ```
 
-Chạy lại cùng lệnh để kiểm tra tính lặp an toàn. `max_active_runs=1` giữ các
-interval theo thứ tự; ingestion dùng `ON CONFLICT`, còn fact và báo cáo dùng
-upsert theo khóa nghiệp vụ.
+`confirm_gold` chỉ phát Asset sau khi xác nhận đủ 10 giao dịch và không trùng
+cho ngày nghiệp vụ. DAG `p07_sales_gold_consumer` được kích hoạt từ Asset đó.
 
-Kiểm tra Gold: kết quả mong đợi là `(14, 14)` — 14 giao dịch và 14 `sale_id`
-duy nhất. Truy vấn dưới đây không được trả về dòng nào:
+Để cố ý làm `exercise_retry` lỗi một lần, trigger upstream trong UI với cấu hình
+JSON `{"simulate_failure_once": true}`. Lần đầu task báo lỗi, Airflow retry và
+lần sau thành công; dữ liệu Bronze được upsert theo ID nên chạy lại cùng ngày
+không sinh giao dịch trùng.
+
+## Kiểm tra dữ liệu daily và tính lặp an toàn
+
+DAG nguồn tạo 10 giao dịch cho ngày chạy lúc 12:00. DAG xử lý chạy sau đó lúc
+23:55 và kiểm tra đủ dữ liệu trước khi chạy dbt. `max_active_runs=1` giới hạn
+mỗi DAG một run đồng thời; Bronze, fact và báo cáo đều upsert theo khóa nghiệp
+vụ. Có thể chạy lại DAG nguồn cùng ngày để kiểm tra rằng số giao dịch không
+tăng thêm.
+
+Kiểm tra Gold cho một ngày cụ thể; kết quả mong đợi là `(10, 10)`:
 
 ```sql
+SELECT COUNT(*), COUNT(DISTINCT sale_id)
+FROM p07_gold.fact_sales
+WHERE sale_date = DATE '2026-12-14';
+
 SELECT sale_id, COUNT(*)
 FROM p07_gold.fact_sales
-WHERE sale_date >= DATE '2026-01-05'
-  AND sale_date < DATE '2026-01-12'
+WHERE sale_date = DATE '2026-12-14'
 GROUP BY sale_id
 HAVING COUNT(*) > 1;
 ```
 
-Kiểm tra bảng consumer: có 7 ngày, mỗi ngày một dòng; truy vấn nhóm theo
-`sales_date` không được có kết quả trùng.
+Truy vấn trùng không được trả về dòng nào. Sau khi consumer DAG chạy, báo cáo
+ngày đó có một dòng và tổng 10 giao dịch:
 
 ```sql
-SELECT COUNT(*), COUNT(DISTINCT sales_date)
+SELECT COUNT(*), COUNT(DISTINCT sales_date), SUM(sale_count)
 FROM p07_consumer.daily_sales_report
-WHERE sales_date >= DATE '2026-01-05'
-  AND sales_date < DATE '2026-01-12';
-
-SELECT sales_date, COUNT(*)
-FROM p07_consumer.daily_sales_report
-WHERE sales_date >= DATE '2026-01-05'
-  AND sales_date < DATE '2026-01-12'
-GROUP BY sales_date
-HAVING COUNT(*) > 1;
+WHERE sales_date = DATE '2026-12-14';
 ```
 
-Kết quả mong đợi lần lượt là `(7, 7)` và không có dòng nào.
-
-Airflow có thể xử lý Asset event từ backfill khác nhau tùy phiên bản/cấu hình.
-Kiểm tra Asset Events và lịch sử DAG hạ nguồn sau backfill. Nếu backfill không
-phát event, chạy lại upstream cho một ngày mẫu và xác nhận `confirm_gold` phát
-Asset, rồi quan sát DAG hạ nguồn được scheduler kích hoạt.
+Kết quả mong đợi là `(1, 1, 10)`.
 
 ## Chạy test cục bộ
 
@@ -132,17 +125,16 @@ python -m pytest 3.2_dbt\07_dbt_airflow_practice\tests -q
 ```
 
 Để chạy riêng dbt trên máy, cài dependencies theo
-`3.2_dbt/README.md`, bảo đảm PostgreSQL đang chạy, rồi từ thư mục gốc:
+`3.2_dbt/README.md`, bảo đảm Bronze đã có dữ liệu, rồi từ thư mục gốc:
 
 ```powershell
 Set-Location 3.2_dbt\07_dbt_airflow_practice
 $env:DBT_PROFILES_DIR = (Resolve-Path profiles).Path
-dotenv -f ..\..\.env run -- dbt seed --target postgres
-dotenv -f ..\..\.env run -- dbt build --exclude resource_type:seed --target postgres
+dotenv -f ..\..\.env run -- dbt build --target postgres
 ```
 
-`dbt seed` ở chế độ độc lập nạp toàn bộ fixture; DAG Airflow thì nạp theo từng
-data interval và bỏ qua dbt seeds khi gọi `dbt build`.
+Bronze được DAG Airflow tạo trực tiếp trong PostgreSQL; project không còn dùng
+CSV seeds.
 
 ## Tự kiểm tra dbt
 

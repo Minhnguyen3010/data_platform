@@ -3,8 +3,10 @@ import os
 import shutil
 import subprocess
 import sys
-from datetime import datetime, timedelta, timezone
+from datetime import date, timedelta
 from pathlib import Path
+
+import pendulum
 
 from airflow.sdk import Asset, dag, get_current_context, task
 
@@ -15,7 +17,7 @@ from employee_sales_pipeline import (  # noqa: E402
     ingest_bronze as load_bronze_data,
     open_postgres_connection,
     refresh_downstream_report,
-    resolve_data_interval,
+    resolve_business_date,
     validate_bronze as check_bronze_data,
     verify_gold,
 )
@@ -25,47 +27,61 @@ DBT_EXECUTABLE = Path("/home/airflow/dbt-venv/bin/dbt")
 GOLD_FACT_SALES = Asset("training://p07/gold/fact_sales")
 
 
-def _current_interval() -> tuple[datetime, datetime]:
-    """Get the current Airflow data interval, including manual-run fallback."""
+def _current_business_date() -> date:
+    """Get the business date for this run in Vietnam local time."""
     context = get_current_context()
-    return resolve_data_interval(
-        context.get("data_interval_start"),
+    return resolve_business_date(
         context.get("data_interval_end"),
         context.get("logical_date"),
     )
 
 
 @dag(
+    dag_id="p07_daily_bronze_generator",
+    start_date=pendulum.datetime(2026, 1, 5, tz="Asia/Ho_Chi_Minh"),
+    schedule="0 12 * * *",
+    catchup=False,
+    max_active_runs=1,
+    tags=["practice", "employee-sales", "bronze", "source-simulator"],
+)
+def daily_bronze_generator():
+    """Simulate a daily source system by inserting sales into Bronze at noon."""
+    @task
+    def generate_and_ingest_bronze() -> None:
+        """Generate ten daily sales and upsert them into the Bronze schema."""
+        business_date = _current_business_date()
+        with open_postgres_connection() as connection:
+            counts = load_bronze_data(connection, business_date)
+        logger.info(
+            "Generated and upserted %s customers, %s employees, %s sales for %s.",
+            *counts,
+            business_date,
+        )
+
+    generate_and_ingest_bronze()
+
+
+@dag(
     dag_id="p07_employee_sales_pipeline",
-    start_date=datetime(2026, 1, 5, tzinfo=timezone.utc),
-    schedule="@daily",
+    start_date=pendulum.datetime(2026, 1, 5, tz="Asia/Ho_Chi_Minh"),
+    schedule="55 23 * * *",
     catchup=False,
     max_active_runs=1,
     params={"simulate_failure_once": False},
     tags=["practice", "employee-sales", "dbt"],
 )
 def employee_sales_pipeline():
-    """Orchestrate Bronze ingestion through tested Gold publication."""
-    @task
-    def ingest_bronze() -> None:
-        """Load the current interval's source files into the Bronze schema."""
-        start, end = _current_interval()
-        with open_postgres_connection() as connection:
-            counts = load_bronze_data(connection, start, end)
-        logger.info(
-            "Bronze ingested: %s customers, %s employees, %s sales.",
-            *counts,
-        )
-
+    """Process the daily Bronze batch and publish tested Gold at end of day."""
     @task
     def validate_bronze() -> None:
-        """Check source row counts and interval sales before transformation."""
-        start, end = _current_interval()
+        """Check dimensions and the generated sales before transformation."""
+        business_date = _current_business_date()
         with open_postgres_connection() as connection:
-            counts = check_bronze_data(connection, start, end)
+            counts = check_bronze_data(connection, business_date)
         logger.info(
-            "Bronze validation passed: %s customers, %s employees, %s interval sales.",
+            "Bronze validation passed: %s customers, %s employees, %s sales for %s.",
             *counts,
+            business_date,
         )
 
     @task(retries=1, retry_delay=timedelta(seconds=5))
@@ -102,8 +118,6 @@ def employee_sales_pipeline():
                 "build",
                 "--target",
                 "postgres",
-                "--exclude",
-                "resource_type:seed",
                 "--target-path",
                 "/tmp/p07-dbt-target",
             ],
@@ -114,28 +128,26 @@ def employee_sales_pipeline():
 
     @task(outlets=[GOLD_FACT_SALES])
     def confirm_gold() -> None:
-        """Verify Gold for this interval and emit its Asset only after success."""
-        start, end = _current_interval()
+        """Verify Gold for the business date and emit its Asset after success."""
+        business_date = _current_business_date()
         with open_postgres_connection() as connection:
-            count = verify_gold(connection, start, end)
+            count = verify_gold(connection, business_date)
         logger.info(
-            "Gold confirmed for interval %s to %s: %s sales. Publishing Asset.",
-            start,
-            end,
+            "Gold confirmed for %s: %s sales. Publishing Asset.",
+            business_date,
             count,
         )
 
-    ingest = ingest_bronze()
     quality_check = validate_bronze()
     retry_check = exercise_retry()
     transform = run_dbt()
     gold_check = confirm_gold()
-    ingest >> quality_check >> retry_check >> transform >> gold_check
+    quality_check >> retry_check >> transform >> gold_check
 
 
 @dag(
     dag_id="p07_sales_gold_consumer",
-    start_date=datetime(2026, 1, 5, tzinfo=timezone.utc),
+    start_date=pendulum.datetime(2026, 1, 5, tz="Asia/Ho_Chi_Minh"),
     schedule=[GOLD_FACT_SALES],
     catchup=False,
     max_active_runs=1,
@@ -153,5 +165,6 @@ def sales_gold_consumer():
     upsert_daily_report()
 
 
+daily_bronze_generator_dag = daily_bronze_generator()
 employee_sales_pipeline_dag = employee_sales_pipeline()
 sales_gold_consumer_dag = sales_gold_consumer()

@@ -6,7 +6,6 @@ require-dbt-version: [">=1.11.0", "<2.0.0"]
 profile: employee_sales_practice
 
 model-paths: ["models"]
-seed-paths: ["seeds"]
 snapshot-paths: ["snapshots"]
 test-paths: ["tests"]
 macro-paths: ["macros"]
@@ -20,7 +19,3 @@ models:
     marts:
       +materialized: table
       +schema: gold
-
-seeds:
-  employee_sales_practice:
-    +schema: bronze

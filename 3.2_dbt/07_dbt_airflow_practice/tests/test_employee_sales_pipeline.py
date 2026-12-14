@@ -1,45 +1,49 @@
-import csv
 import sys
-from datetime import datetime, timedelta, timezone
+from datetime import date, datetime, timezone
 from pathlib import Path
 
 PROJECT_DIR = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(PROJECT_DIR / "airflow" / "src"))
 
 from employee_sales_pipeline import (  # noqa: E402
-    resolve_data_interval,
-    sales_rows_for_interval,
+    generate_daily_sales,
+    resolve_business_date,
 )
 
 
-def test_manual_run_uses_one_logical_date():
-    logical_date = datetime(2026, 1, 5, 15, tzinfo=timezone.utc)
+def test_scheduled_run_uses_vietnam_business_date():
+    producer_interval_end = datetime(2026, 12, 14, 5, tzinfo=timezone.utc)
+    processor_interval_end = datetime(2026, 12, 14, 16, 55, tzinfo=timezone.utc)
 
-    start, end = resolve_data_interval(logical_date, logical_date, logical_date)
+    producer_date = resolve_business_date(
+        producer_interval_end,
+        datetime(2026, 12, 13, tzinfo=timezone.utc),
+    )
+    processor_date = resolve_business_date(
+        processor_interval_end,
+        datetime(2026, 12, 13, tzinfo=timezone.utc),
+    )
 
-    assert start == datetime(2026, 1, 5, tzinfo=timezone.utc)
-    assert end == datetime(2026, 1, 6, tzinfo=timezone.utc)
-
-
-def test_seven_day_backfill_has_fourteen_unique_sales():
-    start = datetime(2026, 1, 5, tzinfo=timezone.utc)
-    end = start + timedelta(days=7)
-
-    rows = sales_rows_for_interval(start, end)
-    sale_ids = [row["sale_id"] for row in rows]
-
-    assert len(rows) == 14
-    assert len(set(sale_ids)) == 14
+    assert producer_date == date(2026, 12, 14)
+    assert processor_date == producer_date
 
 
-def test_each_bronze_fixture_has_ten_rows_and_seven_columns():
-    seeds = PROJECT_DIR / "seeds"
-    for name in (
-        "bronze_customers.csv",
-        "bronze_employees.csv",
-        "bronze_sales.csv",
-    ):
-        with (seeds / name).open(newline="", encoding="utf-8") as csv_file:
-            rows = list(csv.reader(csv_file))
-        assert len(rows) - 1 >= 10
-        assert len(rows[0]) >= 7
+def test_manual_run_falls_back_to_logical_date():
+    logical_date = datetime(2026, 12, 14, 5, tzinfo=timezone.utc)
+
+    business_date = resolve_business_date(None, logical_date)
+
+    assert business_date == date(2026, 12, 14)
+
+
+def test_daily_sales_are_ten_random_but_reproducible_rows():
+    business_date = date(2026, 12, 14)
+
+    first_run = generate_daily_sales(business_date)
+    retry = generate_daily_sales(business_date)
+
+    assert len(first_run) == 10
+    assert len({row["sale_id"] for row in first_run}) == 10
+    assert all(row["sale_date"] == "2026-12-14" for row in first_run)
+    assert first_run == retry
+    assert first_run != generate_daily_sales(date(2026, 12, 15))

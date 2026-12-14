@@ -1,5 +1,5 @@
-import csv
 import os
+import random
 import re
 from datetime import date, datetime, time, timedelta, timezone
 from pathlib import Path
@@ -8,6 +8,7 @@ from typing import Any
 
 PROJECT_DIR = Path(__file__).resolve().parents[2]
 BRONZE_SCHEMA = "p07_bronze"
+VIETNAM_TZ = timezone(timedelta(hours=7), name="Asia/Ho_Chi_Minh")
 CUSTOMER_COLUMNS = (
     "customer_id",
     "first_name",
@@ -39,49 +40,106 @@ SALE_COLUMNS = (
     "discount_amount",
     "updated_at",
 )
+CUSTOMER_CITIES = (
+    "Hanoi",
+    "Ho Chi Minh City",
+    "Da Nang",
+    "Can Tho",
+    "Hue",
+    "Hai Phong",
+    "Nha Trang",
+    "Vung Tau",
+    "Quy Nhon",
+    "Bien Hoa",
+)
+CUSTOMER_SEGMENTS = ("Consumer", "Corporate", "Small Business")
+EMPLOYEE_DEPARTMENTS = ("Sales", "Operations", "Support", "Marketing")
+PRODUCTS = (
+    ("P001", "Notebook", 125.00),
+    ("P002", "Desk Lamp", 80.00),
+    ("P003", "Office Chair", 220.00),
+    ("P004", "Monitor", 310.00),
+    ("P005", "Keyboard", 45.00),
+    ("P006", "Webcam", 95.00),
+    ("P007", "Headset", 70.00),
+    ("P008", "Printer", 180.00),
+    ("P009", "USB Hub", 25.00),
+    ("P010", "Microphone", 150.00),
+)
 
 
-def resolve_data_interval(
-    start: datetime | None,
-    end: datetime | None,
+def resolve_business_date(
+    data_interval_end: datetime | None,
     logical_date: datetime | None,
-) -> tuple[datetime, datetime]:
-    """Resolve an Airflow interval, using its logical date for manual runs."""
-    if start is None or end is None:
-        raise ValueError("Airflow did not provide data interval boundaries.")
-    if start != end:
-        if start.tzinfo is None or end.tzinfo is None or start >= end:
-            raise ValueError("Airflow data interval must be valid and timezone-aware.")
-        return start.astimezone(timezone.utc), end.astimezone(timezone.utc)
-    if logical_date is None or logical_date.tzinfo is None:
-        raise ValueError("A manual run needs a timezone-aware logical date.")
-
-    run_day = logical_date.astimezone(timezone.utc).date()
-    day_start = datetime.combine(run_day, time.min, timezone.utc)
-    return day_start, day_start + timedelta(days=1)
+) -> date:
+    """Resolve the business date from an Airflow run in Vietnam local time."""
+    run_at = data_interval_end or logical_date
+    if run_at is None or run_at.tzinfo is None:
+        raise ValueError(
+            "Airflow run needs a timezone-aware interval end or logical date."
+        )
+    return run_at.astimezone(VIETNAM_TZ).date()
 
 
-def _read_csv(file_name: str) -> list[dict[str, str]]:
-    """Read one checked-in Bronze fixture without changing the source file."""
-    path = PROJECT_DIR / "seeds" / file_name
-    with path.open(newline="", encoding="utf-8") as csv_file:
-        return list(csv.DictReader(csv_file))
-
-
-def sales_rows_for_interval(
-    start: datetime, end: datetime
-) -> list[dict[str, str]]:
-    """Select only sales whose business date belongs to the Airflow interval."""
-    if start.tzinfo is None or end.tzinfo is None or start >= end:
-        raise ValueError("A valid timezone-aware interval is required.")
-
-    start_date = start.astimezone(timezone.utc).date()
-    end_date = end.astimezone(timezone.utc).date()
-    return [
-        row
-        for row in _read_csv("bronze_sales.csv")
-        if start_date <= date.fromisoformat(row["sale_date"]) < end_date
+def _dimension_rows() -> tuple[list[dict[str, str]], list[dict[str, str]]]:
+    """Build stable demo dimensions without reading seed files."""
+    customers = [
+        {
+            "customer_id": f"C{index:03d}",
+            "first_name": f"Customer{index}",
+            "last_name": "Demo",
+            "email": f"customer{index:03d}@example.test",
+            "city": CUSTOMER_CITIES[index - 1],
+            "customer_segment": CUSTOMER_SEGMENTS[
+                (index - 1) % len(CUSTOMER_SEGMENTS)
+            ],
+            "updated_at": "2026-01-01 00:00:00",
+        }
+        for index in range(1, 11)
     ]
+    employees = [
+        {
+            "employee_id": f"E{index:03d}",
+            "first_name": f"Employee{index}",
+            "last_name": "Demo",
+            "email": f"employee{index:03d}@example.test",
+            "department": EMPLOYEE_DEPARTMENTS[
+                (index - 1) % len(EMPLOYEE_DEPARTMENTS)
+            ],
+            "hire_date": f"2020-{(index - 1) % 12 + 1:02d}-01",
+            "updated_at": "2026-01-01 00:00:00",
+        }
+        for index in range(1, 11)
+    ]
+    return customers, employees
+
+
+def generate_daily_sales(business_date: date) -> list[dict[str, str]]:
+    """Generate ten reproducible random sales for one Vietnam business date."""
+    generator = random.Random(business_date.toordinal())
+    updated_at = datetime.combine(business_date, time(12, 0))
+    rows = []
+    for row_number in range(1, 11):
+        sale_id = business_date.toordinal() * 100 + row_number
+        product_id, product_name, unit_price = generator.choice(PRODUCTS)
+        rows.append(
+            {
+                "sale_id": str(sale_id),
+                "order_id": f"SO{sale_id}",
+                "sale_date": business_date.isoformat(),
+                "customer_id": f"C{generator.randint(1, 10):03d}",
+                "employee_id": f"E{generator.randint(1, 10):03d}",
+                "product_id": product_id,
+                "product_name": product_name,
+                "quantity": str(generator.randint(1, 5)),
+                "unit_price": f"{unit_price:.2f}",
+                "discount_amount": f"{generator.choice((0, 5, 10, 15)):.2f}",
+                "updated_at": (
+                    updated_at + timedelta(minutes=row_number - 1)
+                ).isoformat(sep=" "),
+            }
+        )
+    return rows
 
 
 def _upsert_rows(
@@ -91,7 +149,7 @@ def _upsert_rows(
     key_column: str,
     rows: list[dict[str, str]],
 ) -> None:
-    """Insert fixture rows or update the matching business key on replay."""
+    """Insert generated rows or update the matching business key on replay."""
     identifier = re.compile(r"^[a-z_][a-z0-9_]*$")
     if not identifier.fullmatch(table_name) or any(
         not identifier.fullmatch(column) for column in columns
@@ -117,17 +175,14 @@ def _upsert_rows(
 
 
 def ingest_bronze(
-    connection: Any, start: datetime, end: datetime
+    connection: Any, business_date: date
 ) -> tuple[int, int, int]:
-    """Load dimensions and the interval's sales into isolated Bronze tables."""
+    """Generate demo rows and upsert them into the isolated Bronze tables."""
     setup_sql = (PROJECT_DIR / "sql" / "01_create_bronze.sql").read_text(
         encoding="utf-8"
     )
-    customers = _read_csv("bronze_customers.csv")
-    employees = _read_csv("bronze_employees.csv")
-    sales = sales_rows_for_interval(start, end)
-    if not sales:
-        raise ValueError("No Bronze sales exist for this data interval.")
+    customers, employees = _dimension_rows()
+    sales = generate_daily_sales(business_date)
 
     with connection.cursor() as cursor:
         cursor.execute(setup_sql)
@@ -150,14 +205,12 @@ def ingest_bronze(
 
 
 def validate_bronze(
-    connection: Any, start: datetime, end: datetime
+    connection: Any, business_date: date
 ) -> tuple[int, int, int]:
-    """Check dimension seed sizes and that this interval's sales arrived once."""
+    """Check dimensions and the ten generated sales for one business date."""
     expected_sales = {
-        row["sale_id"] for row in sales_rows_for_interval(start, end)
+        row["sale_id"] for row in generate_daily_sales(business_date)
     }
-    start_date = start.astimezone(timezone.utc).date()
-    end_date = end.astimezone(timezone.utc).date()
 
     with connection.cursor() as cursor:
         cursor.execute("SELECT COUNT(*) FROM p07_bronze.bronze_customers")
@@ -168,10 +221,10 @@ def validate_bronze(
             """
             SELECT sale_id
             FROM p07_bronze.bronze_sales
-            WHERE sale_date >= %s AND sale_date < %s
+            WHERE sale_date = %s
             ORDER BY sale_id
             """,
-            (start_date, end_date),
+            (business_date,),
         )
         actual_sales = {str(row[0]) for row in cursor.fetchall()}
 
@@ -179,37 +232,33 @@ def validate_bronze(
         raise ValueError("Bronze customers and employees must each have 10 rows.")
     if actual_sales != expected_sales:
         raise ValueError(
-            f"Bronze sales differ from the interval fixture: "
+            f"Bronze sales differ from the generated business-date rows: "
             f"expected {len(expected_sales)}, found {len(actual_sales)}."
         )
     return customer_count, employee_count, len(actual_sales)
 
 
-def verify_gold(
-    connection: Any, start: datetime, end: datetime
-) -> int:
-    """Confirm Gold contains exactly the expected unique sales for the interval."""
+def verify_gold(connection: Any, business_date: date) -> int:
+    """Confirm Gold contains exactly the generated sales for one business date."""
     expected_sales = sorted(
-        int(row["sale_id"]) for row in sales_rows_for_interval(start, end)
+        int(row["sale_id"]) for row in generate_daily_sales(business_date)
     )
-    start_date = start.astimezone(timezone.utc).date()
-    end_date = end.astimezone(timezone.utc).date()
 
     with connection.cursor() as cursor:
         cursor.execute(
             """
             SELECT sale_id
             FROM p07_gold.fact_sales
-            WHERE sale_date >= %s AND sale_date < %s
+            WHERE sale_date = %s
             ORDER BY sale_id
             """,
-            (start_date, end_date),
+            (business_date,),
         )
         actual_sales = [row[0] for row in cursor.fetchall()]
 
     if actual_sales != expected_sales:
         raise ValueError(
-            f"Gold sales differ from the interval fixture: "
+            f"Gold sales differ from the generated business-date rows: "
             f"expected {expected_sales}, found {actual_sales}."
         )
     return len(actual_sales)
