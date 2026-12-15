@@ -11,17 +11,17 @@ from employee_sales_pipeline import (  # noqa: E402
 )
 
 
-def test_scheduled_run_uses_vietnam_business_date():
+def test_daily_pipeline_uses_interval_start_business_date():
     producer_interval_end = datetime(2026, 12, 14, 5, tzinfo=timezone.utc)
-    processor_interval_end = datetime(2026, 12, 14, 16, 55, tzinfo=timezone.utc)
+    processor_interval_start = datetime(2026, 12, 13, 17, tzinfo=timezone.utc)
 
     producer_date = resolve_business_date(
         producer_interval_end,
         datetime(2026, 12, 13, tzinfo=timezone.utc),
     )
     processor_date = resolve_business_date(
-        processor_interval_end,
-        datetime(2026, 12, 13, tzinfo=timezone.utc),
+        processor_interval_start,
+        processor_interval_start,
     )
 
     assert producer_date == date(2026, 12, 14)

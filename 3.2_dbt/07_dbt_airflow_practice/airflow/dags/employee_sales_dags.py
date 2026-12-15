@@ -36,6 +36,17 @@ def _current_business_date() -> date:
     )
 
 
+def _pipeline_business_date() -> date:
+    """Get the daily interval's date, which is yesterday when the run starts."""
+    context = get_current_context()
+    return resolve_business_date(
+        context.get("data_interval_start"),
+        context.get("logical_date"),
+    )
+
+
+#p07_daily_bronze_generator: Mô phỏng một hệ thống nguồn hàng ngày 
+# bằng cách chèn dữ liệu bán hàng vào Bronze vào buổi trưa.
 @dag(
     dag_id="p07_daily_bronze_generator",
     start_date=pendulum.datetime(2026, 1, 5, tz="Asia/Ho_Chi_Minh"),
@@ -44,6 +55,8 @@ def _current_business_date() -> date:
     max_active_runs=1,
     tags=["practice", "employee-sales", "bronze", "source-simulator"],
 )
+
+#daily_bronze_generator: Mô phỏng một hệ thống nguồn hàng ngày bằng cách chèn dữ liệu bán hàng vào Bronze vào buổi trưa.
 def daily_bronze_generator():
     """Simulate a daily source system by inserting sales into Bronze at noon."""
     @task
@@ -64,18 +77,18 @@ def daily_bronze_generator():
 @dag(
     dag_id="p07_employee_sales_pipeline",
     start_date=pendulum.datetime(2026, 1, 5, tz="Asia/Ho_Chi_Minh"),
-    schedule="55 23 * * *",
+    schedule="@daily",
     catchup=False,
     max_active_runs=1,
     params={"simulate_failure_once": False},
     tags=["practice", "employee-sales", "dbt"],
 )
 def employee_sales_pipeline():
-    """Process the daily Bronze batch and publish tested Gold at end of day."""
+    """Process the previous day's Bronze batch and publish tested Gold."""
     @task
     def validate_bronze() -> None:
         """Check dimensions and the generated sales before transformation."""
-        business_date = _current_business_date()
+        business_date = _pipeline_business_date()
         with open_postgres_connection() as connection:
             counts = check_bronze_data(connection, business_date)
         logger.info(
@@ -129,7 +142,7 @@ def employee_sales_pipeline():
     @task(outlets=[GOLD_FACT_SALES])
     def confirm_gold() -> None:
         """Verify Gold for the business date and emit its Asset after success."""
-        business_date = _current_business_date()
+        business_date = _pipeline_business_date()
         with open_postgres_connection() as connection:
             count = verify_gold(connection, business_date)
         logger.info(

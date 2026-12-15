@@ -2,9 +2,10 @@
 
 Project kết hợp Airflow 3.1 và dbt trên PostgreSQL. Hai DAG độc lập mô phỏng
 nguồn và pipeline xử lý: DAG nguồn lúc 12:00 giờ Việt Nam tạo 10 giao dịch
-ngẫu nhiên rồi upsert vào Bronze; DAG xử lý lúc 23:55 kiểm tra Bronze, chạy
-dbt, xác nhận Gold rồi phát Asset. DAG hạ nguồn nghe Asset và upsert báo cáo
-ngày. Các bảng customer và employee demo có 10 dòng ổn định; không cần CSV.
+ngẫu nhiên rồi upsert vào Bronze; DAG xử lý lúc 00:00 ngày hôm sau, lấy dữ
+liệu ngày trước đó để kiểm tra Bronze, chạy dbt, xác nhận Gold rồi phát Asset.
+DAG hạ nguồn nghe Asset và upsert báo cáo ngày. Các bảng customer và employee
+demo có 10 dòng ổn định; không cần CSV.
 
 ![Luồng Airflow và dbt](flow.svg)
 
@@ -25,7 +26,8 @@ từng layer. Vì vậy các bảng bài tập không trùng các bảng `raw`, 
 ## Thành phần
 
 - `airflow/dags/employee_sales_dags.py`: DAG tạo dữ liệu chạy lúc 12:00, DAG xử
-  lý chạy lúc 23:55 theo giờ Việt Nam, và DAG consumer được kích hoạt bằng Asset.
+  lý chạy lúc 00:00 ngày hôm sau theo giờ Việt Nam, và DAG consumer được kích
+  hoạt bằng Asset.
 - `airflow/src/employee_sales_pipeline.py`: sinh giao dịch demo, upsert/kiểm
   tra Bronze, xác nhận Gold và upsert báo cáo.
 - `sql/01_create_bronze.sql`: tạo các bảng Bronze và khóa chống trùng.
@@ -69,7 +71,7 @@ DAG nguồn chạy lúc 12:00 và chỉ tạo/nạp dữ liệu Bronze:
 generate_and_ingest_bronze
 ```
 
-DAG xử lý chạy lúc 23:55, lấy dữ liệu Bronze của cùng ngày rồi chạy tuần tự:
+DAG xử lý chạy lúc 00:00, lấy dữ liệu Bronze của ngày hôm trước rồi chạy tuần tự:
 
 ```text
 validate_bronze → exercise_retry → run_dbt → confirm_gold
@@ -85,8 +87,9 @@ không sinh giao dịch trùng.
 
 ## Kiểm tra dữ liệu daily và tính lặp an toàn
 
-DAG nguồn tạo 10 giao dịch cho ngày chạy lúc 12:00. DAG xử lý chạy sau đó lúc
-23:55 và kiểm tra đủ dữ liệu trước khi chạy dbt. `max_active_runs=1` giới hạn
+DAG nguồn tạo 10 giao dịch cho ngày chạy lúc 12:00. DAG xử lý chạy lúc 00:00
+ngày hôm sau, dùng ngày bắt đầu của data interval làm ngày nghiệp vụ để kiểm
+tra đủ dữ liệu trước khi chạy dbt. `max_active_runs=1` giới hạn
 mỗi DAG một run đồng thời; Bronze, fact và báo cáo đều upsert theo khóa nghiệp
 vụ. Có thể chạy lại DAG nguồn cùng ngày để kiểm tra rằng số giao dịch không
 tăng thêm.
