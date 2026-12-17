@@ -25,9 +25,10 @@ từng layer. Vì vậy các bảng bài tập không trùng các bảng `raw`, 
 
 ## Thành phần
 
-- `airflow/dags/employee_sales_dags.py`: DAG tạo dữ liệu chạy lúc 12:00, DAG xử
-  lý chạy lúc 00:00 ngày hôm sau theo giờ Việt Nam, và DAG consumer được kích
-  hoạt bằng Asset.
+- `airflow/dags/daily_bronze_generator.py`: DAG tạo dữ liệu chạy lúc 12:00.
+- `airflow/dags/employee_sales_pipeline_dag.py`: DAG xử lý chạy lúc 00:00 ngày
+  hôm sau theo giờ Việt Nam.
+- `airflow/dags/sales_gold_consumer.py`: DAG consumer được kích hoạt bằng Asset.
 - `airflow/src/employee_sales_pipeline.py`: sinh giao dịch demo, upsert/kiểm
   tra Bronze, xác nhận Gold và upsert báo cáo.
 - `sql/01_create_bronze.sql`: tạo các bảng Bronze và khóa chống trùng.

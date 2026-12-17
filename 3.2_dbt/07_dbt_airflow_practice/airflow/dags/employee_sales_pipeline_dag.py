@@ -14,9 +14,7 @@ PROJECT_DIR = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(PROJECT_DIR / "airflow" / "src"))
 
 from employee_sales_pipeline import (  # noqa: E402
-    ingest_bronze as load_bronze_data,
     open_postgres_connection,
-    refresh_downstream_report,
     resolve_business_date,
     validate_bronze as check_bronze_data,
     verify_gold,
@@ -27,15 +25,7 @@ DBT_EXECUTABLE = Path("/home/airflow/dbt-venv/bin/dbt")
 GOLD_FACT_SALES = Asset("training://p07/gold/fact_sales")
 
 
-def _current_business_date() -> date:
-    """Get the business date for this run in Vietnam local time."""
-    context = get_current_context()
-    return resolve_business_date(
-        context.get("data_interval_end"),
-        context.get("logical_date"),
-    )
-
-
+# _pipeline_business_date: Lấy ngày kinh doanh cho khoảng thời gian hàng ngày, là ngày hôm qua khi chạy bắt đầu.
 def _pipeline_business_date() -> date:
     """Get the daily interval's date, which is yesterday when the run starts."""
     context = get_current_context()
@@ -45,35 +35,7 @@ def _pipeline_business_date() -> date:
     )
 
 
-#p07_daily_bronze_generator: Mô phỏng một hệ thống nguồn hàng ngày 
-# bằng cách chèn dữ liệu bán hàng vào Bronze vào buổi trưa.
-@dag(
-    dag_id="p07_daily_bronze_generator",
-    start_date=pendulum.datetime(2026, 1, 5, tz="Asia/Ho_Chi_Minh"),
-    schedule="0 12 * * *",
-    catchup=False,
-    max_active_runs=1,
-    tags=["practice", "employee-sales", "bronze", "source-simulator"],
-)
-
-#daily_bronze_generator: Mô phỏng một hệ thống nguồn hàng ngày bằng cách chèn dữ liệu bán hàng vào Bronze vào buổi trưa.
-def daily_bronze_generator():
-    """Simulate a daily source system by inserting sales into Bronze at noon."""
-    @task
-    def generate_and_ingest_bronze() -> None:
-        """Generate ten daily sales and upsert them into the Bronze schema."""
-        business_date = _current_business_date()
-        with open_postgres_connection() as connection:
-            counts = load_bronze_data(connection, business_date)
-        logger.info(
-            "Generated and upserted %s customers, %s employees, %s sales for %s.",
-            *counts,
-            business_date,
-        )
-
-    generate_and_ingest_bronze()
-
-
+# p07_employee_sales_pipeline: Xử lý lô Bronze của ngày hôm trước và xuất bản Gold đã được kiểm tra.
 @dag(
     dag_id="p07_employee_sales_pipeline",
     start_date=pendulum.datetime(2026, 1, 5, tz="Asia/Ho_Chi_Minh"),
@@ -85,6 +47,7 @@ def daily_bronze_generator():
 )
 def employee_sales_pipeline():
     """Process the previous day's Bronze batch and publish tested Gold."""
+
     @task
     def validate_bronze() -> None:
         """Check dimensions and the generated sales before transformation."""
@@ -158,26 +121,4 @@ def employee_sales_pipeline():
     quality_check >> retry_check >> transform >> gold_check
 
 
-@dag(
-    dag_id="p07_sales_gold_consumer",
-    start_date=pendulum.datetime(2026, 1, 5, tz="Asia/Ho_Chi_Minh"),
-    schedule=[GOLD_FACT_SALES],
-    catchup=False,
-    max_active_runs=1,
-    tags=["practice", "employee-sales", "asset"],
-)
-def sales_gold_consumer():
-    """Refresh the daily consumer table whenever the Gold Asset changes."""
-    @task
-    def upsert_daily_report() -> None:
-        """Upsert daily totals so an Asset replay does not add duplicate dates."""
-        with open_postgres_connection() as connection:
-            count = refresh_downstream_report(connection)
-        logger.info("Upserted %s daily report rows from Gold.", count)
-
-    upsert_daily_report()
-
-
-daily_bronze_generator_dag = daily_bronze_generator()
 employee_sales_pipeline_dag = employee_sales_pipeline()
-sales_gold_consumer_dag = sales_gold_consumer()

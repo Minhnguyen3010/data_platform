@@ -67,7 +67,7 @@ PRODUCTS = (
     ("P010", "Microphone", 150.00),
 )
 
-
+# resolve_business_date: Lấy ngày kinh doanh từ một lần chạy Airflow theo giờ địa phương Việt Nam.
 def resolve_business_date(
     data_interval_end: datetime | None,
     logical_date: datetime | None,
@@ -81,6 +81,7 @@ def resolve_business_date(
     return run_at.astimezone(VIETNAM_TZ).date()
 
 
+# _dimension_rows: Xây dựng các bảng chiều demo ổn định mà không cần đọc các tệp seed.
 def _dimension_rows() -> tuple[list[dict[str, str]], list[dict[str, str]]]:
     """Build stable demo dimensions without reading seed files."""
     customers = [

@@ -1,7 +1,7 @@
 {{
     config(
-        materialized='incremental',
-        incremental_strategy='merge',
+        materialized='incremental', -- Sử dụng incremental để chỉ đọc các bản ghi mới hoặc cập nhật.
+        incremental_strategy='merge', -- Sử dụng chiến lược merge để cập nhật các bản ghi đã tồn tại.
         unique_key='sale_id'
     )
 }}
