@@ -43,12 +43,19 @@ jobs:
           set -e
           cd ~/data_platform
           git pull --ff-only origin main
+
           compose_file=1.4_linux_git_docker/docker/docker-compose.yml
           docker compose -f "$compose_file" up -d --build
           docker compose -f "$compose_file" up -d --no-deps --force-recreate app
           docker compose -f "$compose_file" up -d --wait db
-          iceberg_compose_file=4.2_iceberg_lakekeeper/docker-compose.yml
-          docker compose -p data-platform-iceberg -f "$iceberg_compose_file" up -d
+
+          iceberg() {
+            docker compose --env-file .env -p data-platform-iceberg \
+              -f 4.2_iceberg_lakekeeper/docker-compose.yml "$@"
+          }
+          iceberg config --quiet
+          iceberg up -d
+
           docker image prune -f
           docker compose -f "$compose_file" ps -a
-          docker compose -p data-platform-iceberg -f "$iceberg_compose_file" ps -a
+          iceberg ps -a
