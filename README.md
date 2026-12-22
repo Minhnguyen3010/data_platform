@@ -60,6 +60,9 @@ data-platform/
 │   ├── 05_tests/
 │   ├── 06_adapters/
 │   └── README.md
+├── 4.2_iceberg_lakekeeper/
+│   ├── docker-compose.yml
+│   └── README.md
 ├── .env.example
 └── pytest.ini
 ```
@@ -126,6 +129,12 @@ docker compose --env-file .env -f 1.4_linux_git_docker/docker/docker-compose.yml
 
 MySQL được mở trên `localhost:3307`; PostgreSQL dùng `localhost:5432`. Airbyte
 được cài riêng bằng `abctl`, không chạy như một service Compose.
+
+## Iceberg và Lakekeeper
+
+Module [4.2_iceberg_lakekeeper](4.2_iceberg_lakekeeper/README.md) chạy Lakekeeper,
+Trino và Spark bằng Compose; nó kết nối tới PostgreSQL hiện có và dùng S3
+credentials của Ceph RGW được khai báo trong `.env`.
 
 ## Airflow 3.1 bằng Docker Compose
 

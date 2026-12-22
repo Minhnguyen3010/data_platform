@@ -1,0 +1,92 @@
+services:
+  lakekeeper-migrate:
+    image: quay.io/lakekeeper/catalog:v0.14.0
+    command: ["migrate"]
+    restart: "no"
+    environment: &lakekeeper-environment
+      LAKEKEEPER__PG_DATABASE_URL_READ: ${LAKEKEEPER_DATABASE_URL:-postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@${LAKEKEEPER_POSTGRES_HOST:-host.docker.internal}:${POSTGRES_PORT:-5432}/${POSTGRES_NAME}}
+      LAKEKEEPER__PG_DATABASE_URL_WRITE: ${LAKEKEEPER_DATABASE_URL:-postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@${LAKEKEEPER_POSTGRES_HOST:-host.docker.internal}:${POSTGRES_PORT:-5432}/${POSTGRES_NAME}}
+      LAKEKEEPER__PG_ENCRYPTION_KEY: ${LAKEKEEPER_PG_ENCRYPTION_KEY:?Set LAKEKEEPER_PG_ENCRYPTION_KEY in .env}
+      LAKEKEEPER__AUTHZ_BACKEND: allowall
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+
+  lakekeeper:
+    image: quay.io/lakekeeper/catalog:v0.14.0
+    command: ["serve"]
+    restart: unless-stopped
+    environment:
+      <<: *lakekeeper-environment
+    depends_on:
+      lakekeeper-migrate:
+        condition: service_completed_successfully
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    ports:
+      - "127.0.0.1:8181:8181"
+    healthcheck:
+      test: ["CMD", "/home/nonroot/lakekeeper", "healthcheck"]
+      interval: 10s
+      timeout: 10s
+      retries: 5
+      start_period: 10s
+
+  trino:
+    image: trinodb/trino:476
+    restart: unless-stopped
+    depends_on:
+      lakekeeper:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:8089:8080"
+    configs:
+      - source: trino-iceberg-catalog
+        target: /etc/trino/catalog/iceberg.properties
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    healthcheck:
+      test: ["CMD", "curl", "--fail", "http://localhost:8080/v1/status"]
+      interval: 15s
+      timeout: 10s
+      retries: 5
+      start_period: 30s
+
+  spark:
+    image: apache/spark:3.5.6
+    restart: unless-stopped
+    depends_on:
+      lakekeeper:
+        condition: service_healthy
+    command: ["/bin/bash", "-lc", "sleep infinity"]
+    configs:
+      - source: spark-defaults
+        target: /opt/spark/conf/spark-defaults.conf
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+
+configs:
+  trino-iceberg-catalog:
+    content: |
+      connector.name=iceberg
+      iceberg.catalog.type=rest
+      iceberg.rest-catalog.uri=http://lakekeeper:8181/catalog
+      iceberg.rest-catalog.warehouse=${LAKEKEEPER_WAREHOUSE:-default}
+      iceberg.rest-catalog.security=NONE
+      iceberg.rest-catalog.vended-credentials-enabled=${LAKEKEEPER_VENDED_CREDENTIALS:-false}
+      fs.native-s3.enabled=true
+      s3.endpoint=${S3_ENDPOINT_URL:-http://host.docker.internal:7480}
+      s3.region=${S3_REGION:-us-east-1}
+      s3.path-style-access=${S3_PATH_STYLE_ACCESS:-true}
+      s3.aws-access-key=${S3_ACCESS_KEY_ID:-}
+      s3.aws-secret-key=${S3_SECRET_ACCESS_KEY:-}
+  spark-defaults:
+    content: |
+      spark.master local[*]
+      spark.sql.extensions org.apache.iceberg.spark.extensions.IcebergSparkSessionExtensions
+      spark.sql.defaultCatalog lakekeeper
+      spark.sql.catalog.lakekeeper org.apache.iceberg.spark.SparkCatalog
+      spark.sql.catalog.lakekeeper.type rest
+      spark.sql.catalog.lakekeeper.uri http://lakekeeper:8181/catalog
+      spark.sql.catalog.lakekeeper.warehouse ${LAKEKEEPER_WAREHOUSE:-default}
+      spark.sql.catalog.lakekeeper.io-impl org.apache.iceberg.aws.s3.S3FileIO
+      spark.jars.packages org.apache.iceberg:iceberg-spark-runtime-3.5_2.12:1.10.1,org.apache.iceberg:iceberg-aws-bundle:1.10.1
