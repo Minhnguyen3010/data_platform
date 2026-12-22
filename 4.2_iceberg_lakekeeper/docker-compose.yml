@@ -1,7 +1,7 @@
 services:
   lakekeeper-migrate:
     image: quay.io/lakekeeper/catalog:v0.14.0
-    command: ["migrate"]
+    command: [ "migrate" ]
     restart: "no"
     environment: &lakekeeper-environment
       LAKEKEEPER__PG_DATABASE_URL_READ: ${LAKEKEEPER_DATABASE_URL:-postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@${LAKEKEEPER_POSTGRES_HOST:-host.docker.internal}:${POSTGRES_PORT:-5432}/${POSTGRES_NAME}}
@@ -13,7 +13,7 @@ services:
 
   lakekeeper:
     image: quay.io/lakekeeper/catalog:v0.14.0
-    command: ["serve"]
+    command: [ "serve" ]
     restart: unless-stopped
     environment:
       <<: *lakekeeper-environment
@@ -25,7 +25,7 @@ services:
     ports:
       - "127.0.0.1:8181:8181"
     healthcheck:
-      test: ["CMD", "/home/nonroot/lakekeeper", "healthcheck"]
+      test: [ "CMD", "/home/nonroot/lakekeeper", "healthcheck" ]
       interval: 10s
       timeout: 10s
       retries: 5
@@ -45,7 +45,7 @@ services:
     extra_hosts:
       - "host.docker.internal:host-gateway"
     healthcheck:
-      test: ["CMD", "curl", "--fail", "http://localhost:8080/v1/status"]
+      test: [ "CMD", "curl", "--fail", "http://localhost:8080/v1/status" ]
       interval: 15s
       timeout: 10s
       retries: 5
@@ -57,7 +57,7 @@ services:
     depends_on:
       lakekeeper:
         condition: service_healthy
-    command: ["/bin/bash", "-lc", "sleep infinity"]
+    command: [ "/bin/bash", "-lc", "sleep infinity" ]
     configs:
       - source: spark-defaults
         target: /opt/spark/conf/spark-defaults.conf
@@ -70,9 +70,9 @@ configs:
       connector.name=iceberg
       iceberg.catalog.type=rest
       iceberg.rest-catalog.uri=http://lakekeeper:8181/catalog
-      iceberg.rest-catalog.warehouse=${LAKEKEEPER_WAREHOUSE:-default}
+      iceberg.rest-catalog.warehouse=lakehouse
       iceberg.rest-catalog.security=NONE
-      iceberg.rest-catalog.vended-credentials-enabled=${LAKEKEEPER_VENDED_CREDENTIALS:-false}
+      iceberg.rest-catalog.vended-credentials-enabled=true
       fs.native-s3.enabled=true
       s3.endpoint=${S3_ENDPOINT_URL:-http://host.docker.internal:7480}
       s3.region=${S3_REGION:-us-east-1}
